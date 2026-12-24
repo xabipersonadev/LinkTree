@@ -1,5 +1,5 @@
-export default function ErrorMessage({ children }) {
+export default function ErrorMessage({ children } : { children: React.ReactNode }) {
     return (
-        <div className="text-red-500">{children}</div>
+        <p className="text-red-500 bg-red-50 p-3">{children}</p>
     )
 }

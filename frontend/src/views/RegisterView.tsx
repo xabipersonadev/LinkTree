@@ -1,14 +1,35 @@
 import { Link } from "react-router-dom";
 import { useForm } from "react-hook-form"
+import type { RegisterForm } from "../types";
 import ErrorMessage from "../components/ErrorMessage";
+import { isAxiosError } from "axios";
+import { toast } from 'sonner'
+import api from "../config/axios";
 
 export default function RegisterView() {
-    const { register, watch, handleSubmit, formState: { errors } } = useForm()
 
-    console.log(errors)
+    const initialValues : RegisterForm = {
+        name: '',
+        email: '', 
+        handle: '',
+        password: '',
+        password_confirmation: ''
+    }
 
-    const handleRegister = () => {
-        console.log('desde handleRegister', watch())
+    const { register, watch, reset, handleSubmit, formState: { errors } } = useForm({ defaultValues: initialValues })
+
+    const password = watch('password')
+
+    const handleRegister = async (formData : RegisterForm) => {
+       try {
+            const {data} = await api.post(`/auth/register`, formData)
+            toast.success(typeof data === 'string' ? data : typeof data?.message === 'string' ? data.message : 'Cuenta creada correctamente')
+            reset()
+       } catch (error) {
+            if (isAxiosError(error) && error.response) {
+                toast.error(error.response.data.error)
+            }
+       }
     }
 
     return (
@@ -37,7 +58,13 @@ export default function RegisterView() {
                         type="email"
                         placeholder="Email de Registro"
                         className="bg-slate-100 border-none p-3 rounded-lg placeholder-slate-400"
-                        {...register('email', { required: "El email es obligatorio" })}
+                        {...register('email', { 
+                            required: "El email es obligatorio",
+                            pattern: {
+                                value: /\S+@\S+\.\S+/,
+                                message: "E-mail no válido",
+                            }, 
+                        })}
                     />
                     {errors.email && <ErrorMessage>{errors.email.message}</ErrorMessage> }
                 </div>
@@ -59,7 +86,13 @@ export default function RegisterView() {
                         type="password"
                         placeholder="Password de Registro"
                         className="bg-slate-100 border-none p-3 rounded-lg placeholder-slate-400"
-                        {...register('password', { required: "El password es obligatorio" })}
+                        {...register('password', { 
+                            required: "El password es obligatorio",
+                            minLength: {
+                                value: 8,
+                                message: "El password debe tener al menos 8 caracteres"
+                            },
+                         })}
                     />
                     {errors.password && <ErrorMessage>{errors.password.message}</ErrorMessage>}    
                 </div>
@@ -71,7 +104,10 @@ export default function RegisterView() {
                         type="password"
                         placeholder="Repetir Password"
                         className="bg-slate-100 border-none p-3 rounded-lg placeholder-slate-400"
-                        {...register('password_confirmation', { required: "La confirmación de password es obligatoria" })}
+                        {...register('password_confirmation', { 
+                            required: "La confirmación de password es obligatoria",
+                            validate: value => value === password || "Los passwords no coinciden"
+                        })}
                     />
                     {errors.password_confirmation && <ErrorMessage>{errors.password_confirmation.message}</ErrorMessage>}
                 </div>
